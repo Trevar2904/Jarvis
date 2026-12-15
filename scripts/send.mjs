@@ -43,7 +43,7 @@ const payload = {
   url: d.link || "https://claude.ai/artifact/9b4A5zkEdhxS2ATfv5LfVt",
 };
 
-webpush.setVapidDetails("mailto:jarvis@example.com", process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
+webpush.setVapidDetails("mailto:Trevar2904@users.noreply.github.com", process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
 const subscription = JSON.parse(process.env.PUSH_SUBSCRIPTION);
 await webpush.sendNotification(subscription, JSON.stringify(payload), { TTL: 3600, urgency: "high" });
 console.log("Sent:", payload.body);

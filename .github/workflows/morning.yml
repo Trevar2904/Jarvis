@@ -4,6 +4,9 @@ on:
   schedule:
     - cron: "0 12 * * *"   # 7 AM Central during daylight time
     - cron: "0 13 * * *"   # 7 AM Central during standard time
+  push:
+    paths:
+      - ".test-now"
   workflow_dispatch:
     inputs:
       force:
@@ -29,7 +32,7 @@ jobs:
           VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
           PUSH_SUBSCRIPTION: ${{ secrets.PUSH_SUBSCRIPTION }}
-          FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.force }}
+          FORCE: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.force) }}
       # GitHub pauses scheduled jobs in repos with no activity for 60 days.
       # On the 1st of each month this records a tiny change so Jarvis keeps running.
       - name: Keep the schedule alive
