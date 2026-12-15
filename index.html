@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Jarvis</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Jarvis">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+  :root{--bg:#000;--fg:#F2F2F7;--soft:#8E8E93;--line:#1C1C1E;--accent:#E9E9FF}
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+       display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+       padding:max(24px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left))}
+  img.logo{width:96px;height:96px;border-radius:22px}
+  h1{font-size:34px;font-weight:700;letter-spacing:-.02em;margin:18px 0 4px}
+  p{color:var(--soft);margin:0 0 24px;max-width:320px}
+  button{appearance:none;border:0;border-radius:14px;background:var(--accent);color:#000;font:600 17px -apple-system,sans-serif;padding:14px 22px;min-width:240px}
+  button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+  button[disabled]{opacity:.4}
+  #code{display:none;width:100%;max-width:420px;margin-top:20px;text-align:left}
+  textarea{width:100%;height:150px;background:var(--line);color:var(--fg);border:0;border-radius:12px;padding:12px;font:12px/1.4 ui-monospace,Menlo,monospace}
+  .small{font-size:13px;color:var(--soft);margin:10px 0}
+</style>
+</head>
+<body>
+  <img class="logo" src="icons/icon-192.png" alt="">
+  <h1>Jarvis</h1>
+  <p id="status">Your morning, in one notification.</p>
+  <button id="go">Allow Notifications</button>
+  <div id="code">
+    <p class="small">Copy this code and paste it into your GitHub repo as the secret <b>PUSH_SUBSCRIPTION</b>.</p>
+    <textarea id="sub" readonly></textarea>
+    <p class="small"><button id="copy" type="button">Copy code</button></p>
+  </div>
+<script>
+const VAPID_PUBLIC_KEY = "BHwzQGnblCH-Jv2r30gBS4Ll-MGGpsXkdrb_vPjVvSgES-KGu_aRtVBdNMpLS42jlmDJkyeM8hC1Uv251a9axyY";
+const statusEl = document.getElementById("status");
+const go = document.getElementById("go");
+
+function b64ToBytes(s){s=s.replace(/-/g,"+").replace(/_/g,"/");s+="=".repeat((4-s.length%4)%4);
+  return Uint8Array.from(atob(s),c=>c.charCodeAt(0));}
+
+function showCode(sub){
+  document.getElementById("sub").value = JSON.stringify(sub);
+  document.getElementById("code").style.display = "block";
+}
+
+const standalone = window.navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+
+async function init(){
+  if(!("serviceWorker" in navigator) || !("PushManager" in window)){
+    if(!standalone){
+      statusEl.textContent = "In Safari, tap Share → Add to Home Screen, then open Jarvis from your Home Screen.";
+      go.style.display = "none";
+    } else {
+      statusEl.textContent = "This iPhone needs iOS 16.4 or newer for notifications.";
+      go.disabled = true;
+    }
+    return;
+  }
+  const reg = await navigator.serviceWorker.register("sw.js");
+  const existing = await reg.pushManager.getSubscription();
+  if(existing){
+    statusEl.textContent = "Notifications are on. You'll hear from Jarvis each morning at 7.";
+    go.textContent = "Show my code again";
+    go.onclick = () => showCode(existing);
+  } else {
+    go.onclick = enable;
+  }
+}
+
+async function enable(){
+  go.disabled = true;
+  try{
+    const perm = await Notification.requestPermission();
+    if(perm !== "granted"){ statusEl.textContent = "Notifications were blocked. Turn them on in Settings → Notifications → Jarvis."; go.disabled=false; return; }
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64ToBytes(VAPID_PUBLIC_KEY)});
+    statusEl.textContent = "Notifications are on. One last step:";
+    go.style.display = "none";
+    showCode(sub);
+  }catch(e){
+    statusEl.textContent = "Couldn't turn on notifications: " + e.message;
+    go.disabled = false;
+  }
+}
+
+document.getElementById("copy").onclick = async () => {
+  const t = document.getElementById("sub");
+  try { await navigator.clipboard.writeText(t.value); document.getElementById("copy").textContent = "Copied"; }
+  catch { t.select(); }
+};
+
+init();
+</script>
+</body>
+</html>
