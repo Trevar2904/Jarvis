@@ -38,8 +38,8 @@ try {
 }
 
 const payload = {
-  title: "Jarvis",
-  body: [when, d.verse, d.temp].filter(Boolean).join("\n"),
+  title: when,
+  body: [d.verse, d.temp].filter(Boolean).join("\n"),
   url: d.link || "https://claude.ai/artifact/9b4A5zkEdhxS2ATfv5LfVt",
 };
 
