@@ -26,8 +26,8 @@ function parseCsv(text) {
 }
 
 const now = new Date();
-const when = new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" }).format(now)
-  + " · " + new Intl.DateTimeFormat("en-US", { timeZone: TZ, weekday: "long", month: "long", day: "numeric" }).format(now);
+const time = new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" }).format(now);
+const day = new Intl.DateTimeFormat("en-US", { timeZone: TZ, weekday: "long", month: "long", day: "numeric" }).format(now);
 
 let d = {};
 try {
@@ -37,9 +37,15 @@ try {
   console.error("Couldn't read the sheet:", e.message);
 }
 
+// Butler-style wording. The morning brief task writes the "jarvis" line each day.
+const opener = `It's ${time}, ${day}.`;
+const today = d.jarvis || (d.temp ? `Today's high and low: ${d.temp}.` : "");
 const payload = {
-  title: when,
-  body: [d.verse, d.temp].filter(Boolean).join("\n"),
+  title: "Good morning, sir.",
+  body: [
+    [opener, today].filter(Boolean).join(" "),
+    d.verse ? `Today's verse: ${d.verse}` : null,
+  ].filter(Boolean).join("\n"),
   url: d.link || "https://claude.ai/artifact/9b4A5zkEdhxS2ATfv5LfVt",
 };
 
